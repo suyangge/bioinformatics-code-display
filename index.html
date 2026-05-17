@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bioinformatics Analysis Code Display</title>
+  <style>
+    :root {
+      --bg: #f5f8fb;
+      --panel: rgba(255,255,255,.86);
+      --text: #17212b;
+      --muted: #667085;
+      --line: #d9e3ea;
+      --teal: #0f9f9a;
+      --blue: #2b6cb0;
+      --nav: #0e2233;
+      --code-bg: #0b1220;
+      --code-text: #dbeafe;
+      --shadow: 0 18px 50px rgba(15, 31, 53, .12);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(15,159,154,.16), transparent 36rem),
+        radial-gradient(circle at top right, rgba(43,108,176,.14), transparent 34rem),
+        var(--bg);
+    }
+    .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      position: sticky; top: 0; height: 100vh; overflow: auto;
+      background: linear-gradient(180deg, #0b2132 0%, #0f2e42 100%);
+      color: white; padding: 26px 18px; border-right: 1px solid rgba(255,255,255,.08);
+    }
+    .brand { padding: 12px 12px 20px; }
+    .brand .badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.1); color: #d6f7f4; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    .brand h1 { margin: 18px 0 8px; font-size: 24px; line-height: 1.16; }
+    .brand p { margin: 0; color: rgba(255,255,255,.68); font-size: 13px; line-height: 1.55; }
+    .toc-title { padding: 16px 12px 8px; color: rgba(255,255,255,.45); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    nav a {
+      display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center;
+      color: rgba(255,255,255,.78); text-decoration: none; padding: 9px 10px; border-radius: 14px;
+      font-size: 13px; line-height: 1.35; margin: 2px 0;
+    }
+    nav a:hover { background: rgba(255,255,255,.09); color: white; }
+    nav a span { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 24px; border-radius: 9px; background: rgba(15,159,154,.18); color: #b6fffb; font-size: 11px; font-weight: 700; }
+    main { padding: 36px clamp(20px, 4vw, 58px) 70px; }
+    .hero {
+      position: relative; overflow: hidden; border: 1px solid rgba(217,227,234,.9); border-radius: 30px;
+      background: linear-gradient(135deg, rgba(255,255,255,.92), rgba(242,250,250,.82));
+      box-shadow: var(--shadow); padding: 34px; margin-bottom: 24px;
+    }
+    .hero:after { content: ""; position: absolute; right: -90px; top: -90px; width: 260px; height: 260px; border-radius: 50%; background: rgba(15,159,154,.13); }
+    .hero h1 { margin: 0 0 12px; font-size: clamp(30px, 4vw, 48px); letter-spacing: -0.035em; }
+    .hero p { margin: 0; color: var(--muted); line-height: 1.8; max-width: 860px; }
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+    .stat { padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.72); }
+    .stat b { display: block; font-size: 20px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .group-title { margin: 34px 0 14px; display: flex; align-items: center; gap: 12px; }
+    .group-title h2 { margin: 0; font-size: 22px; }
+    .group-title:before { content: ""; width: 8px; height: 28px; border-radius: 999px; background: linear-gradient(180deg, var(--teal), var(--blue)); }
+    .code-card {
+      margin: 18px 0; border: 1px solid rgba(217,227,234,.94); border-radius: var(--radius); background: var(--panel);
+      box-shadow: 0 12px 34px rgba(15,31,53,.08); overflow: hidden; backdrop-filter: blur(10px);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 22px 22px 16px; border-bottom: 1px solid var(--line); }
+    .eyebrow { color: var(--teal); font-weight: 800; text-transform: uppercase; font-size: 12px; letter-spacing: .08em; margin-bottom: 8px; }
+    .card-head h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: -0.02em; }
+    .card-head p { margin: 0; color: var(--muted); line-height: 1.6; }
+    .copy-btn {
+      flex: 0 0 auto; border: 0; color: white; cursor: pointer; font-weight: 800;
+      background: linear-gradient(135deg, var(--teal), var(--blue)); border-radius: 14px; padding: 10px 14px;
+      box-shadow: 0 10px 24px rgba(15,159,154,.24);
+    }
+    .copy-btn:hover { transform: translateY(-1px); }
+    pre { margin: 0; background: var(--code-bg); overflow: auto; max-height: 560px; }
+    code {
+      display: block; padding: 22px; color: var(--code-text); font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 13px; line-height: 1.62; tab-size: 2; white-space: pre;
+    }
+    .kw { color: #7dd3fc; } .fn { color: #86efac; } .str { color: #fda4af; } .com { color: #93a4b8; font-style: italic; }
+    .top-link { position: fixed; right: 22px; bottom: 22px; z-index: 5; text-decoration: none; color: white; background: #0f9f9a; padding: 12px 14px; border-radius: 999px; box-shadow: var(--shadow); font-weight: 800; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } aside { position: relative; height: auto; } main { padding: 22px; } .card-head { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <div class="layout" id="top">
+    <aside>
+      <div class="brand">
+        <div class="badge">Code Display</div>
+        <h1>Bioinformatics Analysis Code Display</h1>
+        <p>Figure 1 and Figure 2 analysis scripts are organized as independent, review-friendly modules.</p>
+      </div>
+      <div class="toc-title">Contents</div>
+      <nav><a href="#module-01"><span>01</span>项目初始化与依赖加载</a><a href="#module-02"><span>02</span>单细胞数据读取与 metadata 整理</a><a href="#module-03"><span>03</span>单细胞质控与标准化</a><a href="#module-04"><span>04</span>PCA、聚类与 UMAP 降维</a><a href="#module-05"><span>05</span>细胞类型注释</a><a href="#module-06"><span>06</span>图1A：骨组织细胞 UMAP 聚类图</a><a href="#module-07"><span>07</span>图1B：Control 与 Osteoporosis 组 UMAP 分布</a><a href="#module-08"><span>08</span>图1C：代表性差异基因表达分布</a><a href="#module-09"><span>09</span>图1D：不同细胞类型比例变化</a><a href="#module-10"><span>10</span>成骨细胞子集提取</a><a href="#module-11"><span>11</span>成骨细胞差异表达分析</a><a href="#module-12"><span>12</span>图1E：成骨细胞差异基因功能富集</a><a href="#module-13"><span>13</span>破骨细胞子集提取</a><a href="#module-14"><span>14</span>破骨细胞差异表达分析</a><a href="#module-15"><span>15</span>图1F：破骨细胞差异基因功能富集</a><a href="#module-16"><span>16</span>bulk RNA-seq 数据读取</a><a href="#module-17"><span>17</span>bulk RNA-seq 差异表达分析</a><a href="#module-18"><span>18</span>图1G：bulk RNA-seq 差异基因表达热图</a><a href="#module-19"><span>19</span>图1H：bulk RNA-seq 差异基因火山图</a><a href="#module-20"><span>20</span>bulk 上调差异基因提取</a><a href="#module-21"><span>21</span>图1I：bulk 上调差异基因 GO 富集</a><a href="#module-22"><span>22</span>bulk 下调差异基因提取</a><a href="#module-23"><span>23</span>图1J：bulk 下调差异基因 GO 富集</a><a href="#module-24"><span>24</span>单细胞差异基因汇总</a><a href="#module-25"><span>25</span>图1K：单细胞与 bulk 差异基因交集</a><a href="#module-26"><span>26</span>网络药理学数据读取</a><a href="#module-27"><span>27</span>图2A：共有靶点交集分析</a><a href="#module-28"><span>28</span>PPI 网络数据读取</a><a href="#module-29"><span>29</span>图2B：PPI 网络构建</a><a href="#module-30"><span>30</span>核心基因筛选</a><a href="#module-31"><span>31</span>共有靶点 ID 转换</a><a href="#module-32"><span>32</span>图2C：共有靶点 GO 富集分析</a><a href="#module-33"><span>33</span>图2D：共有靶点 KEGG 通路富集分析</a><a href="#module-34"><span>34</span>代谢组学峰表读取</a><a href="#module-35"><span>35</span>代谢组学数据标准化</a><a href="#module-36"><span>36</span>图2E：LC-MS/MS 建库与分析流程</a><a href="#module-37"><span>37</span>图2F：PCA 分析</a><a href="#module-38"><span>38</span>代谢物类别统计</a><a href="#module-39"><span>39</span>图2G：主要代谢物类别组成分析</a><a href="#module-40"><span>40</span>差异代谢物分析</a><a href="#module-41"><span>41</span>图2H：差异代谢物火山图</a><a href="#module-42"><span>42</span>图2I：差异代谢物聚类热图</a><a href="#module-43"><span>43</span>Naringin 丰度提取</a><a href="#module-44"><span>44</span>图2J：Naringin 丰度差异分析</a><a href="#module-45"><span>45</span>差异代谢物注释与通路映射</a><a href="#module-46"><span>46</span>图2K：差异代谢物集合富集分析</a><a href="#module-47"><span>47</span>分子对接结果读取</a><a href="#module-48"><span>48</span>图2L：Naringin 与 ESR1 分子对接展示</a></nav>
+    </aside>
+    <main>
+      <section class="hero">
+        <h1>Bioinformatics Analysis Code Display</h1>
+        <p>This page displays the computational workflow and analysis scripts used for osteoporosis-related scRNA-seq, bulk RNA-seq, network pharmacology, LC-MS/MS metabolomics, and molecular docking analyses. Raw data files and sample identifiers are not included for privacy reasons. Figure labels, group names, gene names, metabolite names, and pathway terms are kept consistent with the figure description.</p>
+        <div class="stats">
+          <div class="stat"><b>48</b><span>analysis modules</span></div>
+          <div class="stat"><b>Figure 1</b><span>scRNA-seq + bulk RNA-seq</span></div>
+          <div class="stat"><b>Figure 2</b><span>network + metabolomics + docking</span></div>
+          <div class="stat"><b>HTML</b><span>single-page display</span></div>
+        </div>
+      </section>
+      <div class="group-title"><h2>Figure 1. scRNA-seq and bulk RNA-seq integrated analysis</h2></div>
+      
+      <section class="code-card" id="module-01" data-tag="Shared">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Shared · Module 01</div>
+            <h2>项目初始化与依赖加载</h2>
+            <p>加载本分析所需 R 包，并设置全局输出目录与绘图主题。</p>
+          </div>
+          <button class="copy-btn" data-target="code-01">Copy</button>
+        </div>
+        <pre><code id="code-01" class="language-r"># --------------------- 01_项目初始化与依赖加载 ---------------------
+
+rm(list = ls())
+options(stringsAsFactors = FALSE)
+
+library(Seurat)
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(patchwork)
+library(clusterProfiler)
+library(org.Hs.eg.db)
+library(DESeq2)
+library(ComplexHeatmap)
+library(circlize)
+library(EnhancedVolcano)
+library(VennDiagram)
+library(igraph)
+library(ggraph)
+library(pheatmap)
+library(limma)
+
+project_dir &lt;- &quot;Bioinformatics_Analysis_Display&quot;
+result_dir  &lt;- file.path(project_dir, &quot;results&quot;)
+figure_dir  &lt;- file.path(result_dir, &quot;figures&quot;)
+table_dir   &lt;- file.path(result_dir, &quot;tables&quot;)
+
+dir.create(project_dir, showWarnings = FALSE)
+dir.create(result_dir,  showWarnings = FALSE, recursive = TRUE)
+dir.create(figure_dir,  showWarnings = FALSE, recursive = TRUE)
+dir.create(table_dir,   showWarnings = FALSE, recursive = TRUE)
+
+theme_set(theme_bw(base_size = 12))
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-02" data-tag="Figure 1">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1 · Module 02</div>
+            <h2>单细胞数据读取与 metadata 整理</h2>
+            <p>读取骨组织单细胞表达矩阵和样本信息，并严格设置 Control 与 Osteoporosis 分组。</p>
+          </div>
+          <button class="copy-btn" data-target="code-02">Copy</button>
+        </div>
+        <pre><code id="code-02" class="language-r"># --------------------- 02_单细胞数据读取与metadata整理 ---------------------
+
+sc_counts_path &lt;- &quot;data/Figure1/scRNAseq/bone_scRNA_matrix/&quot;
+sc_meta_file   &lt;- &quot;data/Figure1/scRNAseq/scRNAseq_metadata.csv&quot;
+
+sc_counts   &lt;- Read10X(sc_counts_path)
+sc_metadata &lt;- read.csv(sc_meta_file, row.names = 1, check.names = FALSE)
+
+seurat_obj &lt;- CreateSeuratObject(
+  counts = sc_counts,
+  meta.data = sc_metadata,
+  project = &quot;Osteoporosis_Bone_scRNAseq&quot;
+)
+
+seurat_obj$group &lt;- factor(
+  seurat_obj$group,
+  levels = c(&quot;Control&quot;, &quot;Osteoporosis&quot;)
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-03" data-tag="Figure 1">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1 · Module 03</div>
+            <h2>单细胞质控与标准化</h2>
+            <p>计算线粒体基因比例，进行细胞质控、标准化和高变基因筛选。</p>
+          </div>
+          <button class="copy-btn" data-target="code-03">Copy</button>
+        </div>
+        <pre><code id="code-03" class="language-r"># --------------------- 03_单细胞质控与标准化 ---------------------
+
+seurat_obj[[&quot;percent.mt&quot;]] &lt;- PercentageFeatureSet(
+  seurat_obj,
+  pattern = &quot;^MT-&quot;
+)
+
+seurat_obj &lt;- subset(
+  seurat_obj,
+  subset = nFeature_RNA &gt; 200 &amp;
+           nFeature_RNA &lt; 6000 &amp;
+           percent.mt &lt; 15
+)
+
+seurat_obj &lt;- NormalizeData(seurat_obj, normalization.method = &quot;LogNormalize&quot;)
+seurat_obj &lt;- FindVariableFeatures(seurat_obj, selection.method = &quot;vst&quot;, nfeatures = 3000)
+seurat_obj &lt;- ScaleData(seurat_obj, features = VariableFeatures(seurat_obj))
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-04" data-tag="Figure 1A-B">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1A-B · Module 04</div>
+            <h2>PCA、聚类与 UMAP 降维</h2>
+            <p>完成 PCA、邻近图构建、细胞聚类与 UMAP 降维。</p>
+          </div>
+          <button class="copy-btn" data-target="code-04">Copy</button>
+        </div>
+        <pre><code id="code-04" class="language-r"># --------------------- 04_PCA聚类与UMAP降维 ---------------------
+
+seurat_obj &lt;- RunPCA(seurat_obj, features = VariableFeatures(seurat_obj))
+seurat_obj &lt;- FindNeighbors(seurat_obj, dims = 1:30)
+seurat_obj &lt;- FindClusters(seurat_obj, resolution = 0.5)
+seurat_obj &lt;- RunUMAP(seurat_obj, dims = 1:30)
+
+saveRDS(seurat_obj, file.path(result_dir, &quot;Figure1_scRNAseq_SeuratObject.rds&quot;))
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-05" data-tag="Figure 1A">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1A · Module 05</div>
+            <h2>细胞类型注释</h2>
+            <p>根据聚类结果和典型标志基因对骨组织主要细胞类型进行注释。</p>
+          </div>
+          <button class="copy-btn" data-target="code-05">Copy</button>
+        </div>
+        <pre><code id="code-05" class="language-r"># --------------------- 05_细胞类型注释 ---------------------
+
+celltype_annotation &lt;- c(
+  &quot;0&quot; = &quot;Osteoblast&quot;,
+  &quot;1&quot; = &quot;Osteoclast&quot;,
+  &quot;2&quot; = &quot;Macrophage&quot;,
+  &quot;3&quot; = &quot;Endothelial cell&quot;,
+  &quot;4&quot; = &quot;B cell&quot;,
+  &quot;5&quot; = &quot;T cell&quot;,
+  &quot;6&quot; = &quot;MSC/Stromal cell&quot;
+)
+
+seurat_obj$celltype &lt;- celltype_annotation[
+  as.character(seurat_obj$seurat_clusters)
+]
+
+seurat_obj$celltype &lt;- factor(
+  seurat_obj$celltype,
+  levels = c(
+    &quot;Osteoblast&quot;, &quot;Osteoclast&quot;, &quot;Macrophage&quot;,
+    &quot;Endothelial cell&quot;, &quot;B cell&quot;, &quot;T cell&quot;, &quot;MSC/Stromal cell&quot;
+  )
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-06" data-tag="Figure 1A">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1A · Module 06</div>
+            <h2>图1A：骨组织细胞 UMAP 聚类图</h2>
+            <p>展示骨组织单细胞主要细胞类型在 UMAP 空间中的分布。</p>
+          </div>
+          <button class="copy-btn" data-target="code-06">Copy</button>
+        </div>
+        <pre><code id="code-06" class="language-r"># --------------------- 06_图1A_骨组织细胞UMAP聚类图 ---------------------
+
+p_fig1A &lt;- DimPlot(
+  seurat_obj,
+  reduction = &quot;umap&quot;,
+  group.by = &quot;celltype&quot;,
+  label = TRUE,
+  repel = TRUE
+) +
+  labs(title = &quot;Bone tissue cell clusters&quot;, color = &quot;Cell type&quot;) +
+  theme(plot.title = element_text(hjust = 0.5, face = &quot;bold&quot;))
+
+ggsave(
+  file.path(figure_dir, &quot;Figure1A_Bone_tissue_cell_UMAP.pdf&quot;),
+  p_fig1A,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-07" data-tag="Figure 1B">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1B · Module 07</div>
+            <h2>图1B：Control 与 Osteoporosis 组 UMAP 分布</h2>
+            <p>展示 Control 与 Osteoporosis 组细胞在 UMAP 空间中的分布。</p>
+          </div>
+          <button class="copy-btn" data-target="code-07">Copy</button>
+        </div>
+        <pre><code id="code-07" class="language-r"># --------------------- 07_图1B_Control与Osteoporosis组UMAP分布 ---------------------
+
+p_fig1B &lt;- DimPlot(
+  seurat_obj,
+  reduction = &quot;umap&quot;,
+  group.by = &quot;group&quot;
+) +
+  labs(title = &quot;Control vs Osteoporosis&quot;, color = &quot;Group&quot;) +
+  theme(plot.title = element_text(hjust = 0.5, face = &quot;bold&quot;))
+
+ggsave(
+  file.path(figure_dir, &quot;Figure1B_Control_vs_Osteoporosis_UMAP.pdf&quot;),
+  p_fig1B,
+  width = 6,
+  height = 5,
+  dpi = 300
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-08" data-tag="Figure 1C">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1C · Module 08</div>
+            <h2>图1C：代表性差异基因表达分布</h2>
+            <p>展示 MMP2、BGN、MS4A6A 和 ACP5 在骨组织细胞中的表达分布。</p>
+          </div>
+          <button class="copy-btn" data-target="code-08">Copy</button>
+        </div>
+        <pre><code id="code-08" class="language-r"># --------------------- 08_图1C_代表性差异基因表达分布 ---------------------
+
+marker_genes &lt;- c(&quot;MMP2&quot;, &quot;BGN&quot;, &quot;MS4A6A&quot;, &quot;ACP5&quot;)
+
+p_fig1C &lt;- FeaturePlot(
+  seurat_obj,
+  features = marker_genes,
+  reduction = &quot;umap&quot;,
+  ncol = 2
+) &amp;
+  theme(plot.title = element_text(hjust = 0.5, face = &quot;bold&quot;))
+
+ggsave(
+  file.path(figure_dir, &quot;Figure1C_Representative_gene_expression.pdf&quot;),
+  p_fig1C,
+  width = 8,
+  height = 6,
+  dpi = 300
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-09" data-tag="Figure 1D">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1D · Module 09</div>
+            <h2>图1D：不同细胞类型比例变化</h2>
+            <p>比较 Control 与 Osteoporosis 组中不同细胞类型的比例变化。</p>
+          </div>
+          <button class="copy-btn" data-target="code-09">Copy</button>
+        </div>
+        <pre><code id="code-09" class="language-r"># --------------------- 09_图1D_不同细胞类型比例变化 ---------------------
+
+cell_prop &lt;- seurat_obj@meta.data %&gt;%
+  count(group, celltype) %&gt;%
+  group_by(group) %&gt;%
+  mutate(proportion = n / sum(n)) %&gt;%
+  ungroup()
+
+p_fig1D &lt;- ggplot(cell_prop, aes(x = group, y = proportion, fill = celltype)) +
+  geom_col(width = 0.75) +
+  labs(x = &quot;Group&quot;, y = &quot;Proportion&quot;, fill = &quot;Cell type&quot;) +
+  theme_bw(base_size = 12) +
+  theme(panel.grid = element_blank())
+
+ggsave(
+  file.path(figure_dir, &quot;Figure1D_Cell_type_proportion.pdf&quot;),
+  p_fig1D,
+  width = 6,
+  height = 5,
+  dpi = 300
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-10" data-tag="Figure 1E">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1E · Module 10</div>
+            <h2>成骨细胞子集提取</h2>
+            <p>提取 Osteoblast 细胞群用于后续差异表达和功能富集分析。</p>
+          </div>
+          <button class="copy-btn" data-target="code-10">Copy</button>
+        </div>
+        <pre><code id="code-10" class="language-r"># --------------------- 10_成骨细胞子集提取 ---------------------
+
+osteoblast_obj &lt;- subset(
+  seurat_obj,
+  subset = celltype == &quot;Osteoblast&quot;
+)
+
+Idents(osteoblast_obj) &lt;- &quot;group&quot;
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-11" data-tag="Figure 1E">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1E · Module 11</div>
+            <h2>成骨细胞差异表达分析</h2>
+            <p>在 Osteoblast 细胞中比较 Osteoporosis 与 Control 组差异基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-11">Copy</button>
+        </div>
+        <pre><code id="code-11" class="language-r"># --------------------- 11_成骨细胞差异表达分析 ---------------------
+
+osteoblast_deg &lt;- FindMarkers(
+  osteoblast_obj,
+  ident.1 = &quot;Osteoporosis&quot;,
+  ident.2 = &quot;Control&quot;,
+  logfc.threshold = 0.25,
+  min.pct = 0.10,
+  test.use = &quot;wilcox&quot;
+)
+
+osteoblast_deg$gene &lt;- rownames(osteoblast_deg)
+write.csv(
+  osteoblast_deg,
+  file.path(table_dir, &quot;Figure1E_Osteoblast_DEGs.csv&quot;),
+  row.names = FALSE
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-12" data-tag="Figure 1E">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1E · Module 12</div>
+            <h2>图1E：成骨细胞差异基因功能富集</h2>
+            <p>对 Osteoblast 差异基因进行 GO Biological Process 富集分析。</p>
+          </div>
+          <button class="copy-btn" data-target="code-12">Copy</button>
+        </div>
+        <pre><code id="code-12" class="language-r"># --------------------- 12_图1E_成骨细胞差异基因功能富集 ---------------------
+
+osteoblast_deg_genes &lt;- osteoblast_deg %&gt;%
+  filter(p_val_adj &lt; 0.05) %&gt;%
+  pull(gene)
+
+osteoblast_entrez &lt;- bitr(
+  osteoblast_deg_genes,
+  fromType = &quot;SYMBOL&quot;,
+  toType = &quot;ENTREZID&quot;,
+  OrgDb = org.Hs.eg.db
+)
+
+osteoblast_go &lt;- enrichGO(
+  gene = osteoblast_entrez$ENTREZID,
+  OrgDb = org.Hs.eg.db,
+  keyType = &quot;ENTREZID&quot;,
+  ont = &quot;BP&quot;,
+  pAdjustMethod = &quot;BH&quot;,
+  readable = TRUE
+)
+
+p_fig1E &lt;- dotplot(osteoblast_go, showCategory = 12) +
+  labs(title = &quot;Osteoblast DEG enrichment&quot;) +
+  theme(plot.title = element_text(hjust = 0.5, face = &quot;bold&quot;))
+
+ggsave(file.path(figure_dir, &quot;Figure1E_Osteoblast_GO_enrichment.pdf&quot;), p_fig1E, width = 7, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-13" data-tag="Figure 1F">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1F · Module 13</div>
+            <h2>破骨细胞子集提取</h2>
+            <p>提取 Osteoclast 细胞群用于后续差异表达和功能富集分析。</p>
+          </div>
+          <button class="copy-btn" data-target="code-13">Copy</button>
+        </div>
+        <pre><code id="code-13" class="language-r"># --------------------- 13_破骨细胞子集提取 ---------------------
+
+osteoclast_obj &lt;- subset(
+  seurat_obj,
+  subset = celltype == &quot;Osteoclast&quot;
+)
+
+Idents(osteoclast_obj) &lt;- &quot;group&quot;
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-14" data-tag="Figure 1F">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1F · Module 14</div>
+            <h2>破骨细胞差异表达分析</h2>
+            <p>在 Osteoclast 细胞中比较 Osteoporosis 与 Control 组差异基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-14">Copy</button>
+        </div>
+        <pre><code id="code-14" class="language-r"># --------------------- 14_破骨细胞差异表达分析 ---------------------
+
+osteoclast_deg &lt;- FindMarkers(
+  osteoclast_obj,
+  ident.1 = &quot;Osteoporosis&quot;,
+  ident.2 = &quot;Control&quot;,
+  logfc.threshold = 0.25,
+  min.pct = 0.10,
+  test.use = &quot;wilcox&quot;
+)
+
+osteoclast_deg$gene &lt;- rownames(osteoclast_deg)
+write.csv(
+  osteoclast_deg,
+  file.path(table_dir, &quot;Figure1F_Osteoclast_DEGs.csv&quot;),
+  row.names = FALSE
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-15" data-tag="Figure 1F">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1F · Module 15</div>
+            <h2>图1F：破骨细胞差异基因功能富集</h2>
+            <p>对 Osteoclast 差异基因进行 GO Biological Process 富集分析。</p>
+          </div>
+          <button class="copy-btn" data-target="code-15">Copy</button>
+        </div>
+        <pre><code id="code-15" class="language-r"># --------------------- 15_图1F_破骨细胞差异基因功能富集 ---------------------
+
+osteoclast_deg_genes &lt;- osteoclast_deg %&gt;%
+  filter(p_val_adj &lt; 0.05) %&gt;%
+  pull(gene)
+
+osteoclast_entrez &lt;- bitr(
+  osteoclast_deg_genes,
+  fromType = &quot;SYMBOL&quot;,
+  toType = &quot;ENTREZID&quot;,
+  OrgDb = org.Hs.eg.db
+)
+
+osteoclast_go &lt;- enrichGO(
+  gene = osteoclast_entrez$ENTREZID,
+  OrgDb = org.Hs.eg.db,
+  keyType = &quot;ENTREZID&quot;,
+  ont = &quot;BP&quot;,
+  pAdjustMethod = &quot;BH&quot;,
+  readable = TRUE
+)
+
+p_fig1F &lt;- dotplot(osteoclast_go, showCategory = 12) +
+  labs(title = &quot;Osteoclast DEG enrichment&quot;) +
+  theme(plot.title = element_text(hjust = 0.5, face = &quot;bold&quot;))
+
+ggsave(file.path(figure_dir, &quot;Figure1F_Osteoclast_GO_enrichment.pdf&quot;), p_fig1F, width = 7, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-16" data-tag="Figure 1G-J">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1G-J · Module 16</div>
+            <h2>bulk RNA-seq 数据读取</h2>
+            <p>读取 bulk RNA-seq count matrix 与样本分组信息，并设置 HB 与 NU 分组。</p>
+          </div>
+          <button class="copy-btn" data-target="code-16">Copy</button>
+        </div>
+        <pre><code id="code-16" class="language-r"># --------------------- 16_bulkRNAseq数据读取 ---------------------
+
+bulk_counts_file &lt;- &quot;data/Figure1/bulkRNAseq/bulk_count_matrix.csv&quot;
+bulk_meta_file   &lt;- &quot;data/Figure1/bulkRNAseq/bulk_sample_metadata.csv&quot;
+
+bulk_counts   &lt;- read.csv(bulk_counts_file, row.names = 1, check.names = FALSE)
+bulk_metadata &lt;- read.csv(bulk_meta_file, row.names = 1, check.names = FALSE)
+
+bulk_metadata$group &lt;- factor(
+  bulk_metadata$group,
+  levels = c(&quot;NU&quot;, &quot;HB&quot;)
+)
+
+bulk_counts &lt;- bulk_counts[, rownames(bulk_metadata)]
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-17" data-tag="Figure 1G-J">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1G-J · Module 17</div>
+            <h2>bulk RNA-seq 差异表达分析</h2>
+            <p>使用 DESeq2 分析 HB 组与 NU 组之间的差异表达基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-17">Copy</button>
+        </div>
+        <pre><code id="code-17" class="language-r"># --------------------- 17_bulkRNAseq差异表达分析 ---------------------
+
+dds &lt;- DESeqDataSetFromMatrix(
+  countData = round(as.matrix(bulk_counts)),
+  colData = bulk_metadata,
+  design = ~ group
+)
+
+dds &lt;- dds[rowSums(counts(dds)) &gt; 10, ]
+dds &lt;- DESeq(dds)
+
+bulk_res &lt;- results(
+  dds,
+  contrast = c(&quot;group&quot;, &quot;HB&quot;, &quot;NU&quot;)
+)
+
+bulk_deg &lt;- as.data.frame(bulk_res) %&gt;%
+  tibble::rownames_to_column(&quot;gene&quot;) %&gt;%
+  arrange(padj)
+
+write.csv(bulk_deg, file.path(table_dir, &quot;Figure1_bulk_DEGs_HB_vs_NU.csv&quot;), row.names = FALSE)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-18" data-tag="Figure 1G">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1G · Module 18</div>
+            <h2>图1G：bulk RNA-seq 差异基因表达热图</h2>
+            <p>展示 HB 组与 NU 组差异基因表达模式。</p>
+          </div>
+          <button class="copy-btn" data-target="code-18">Copy</button>
+        </div>
+        <pre><code id="code-18" class="language-r"># --------------------- 18_图1G_bulkRNAseq差异基因表达热图 ---------------------
+
+vsd &lt;- vst(dds, blind = FALSE)
+vsd_mat &lt;- assay(vsd)
+
+top_deg &lt;- bulk_deg %&gt;%
+  filter(!is.na(padj)) %&gt;%
+  arrange(padj) %&gt;%
+  slice_head(n = 50)
+
+heatmap_mat &lt;- vsd_mat[top_deg$gene, ]
+heatmap_mat &lt;- t(scale(t(heatmap_mat)))
+
+pdf(file.path(figure_dir, &quot;Figure1G_bulk_DEG_heatmap.pdf&quot;), width = 7, height = 8)
+pheatmap(
+  heatmap_mat,
+  annotation_col = bulk_metadata[, &quot;group&quot;, drop = FALSE],
+  show_rownames = FALSE,
+  cluster_cols = TRUE,
+  main = &quot;Differentially expressed genes&quot;
+)
+dev.off()
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-19" data-tag="Figure 1H">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1H · Module 19</div>
+            <h2>图1H：bulk RNA-seq 差异基因火山图</h2>
+            <p>绘制 HB vs NU 差异基因火山图，并标注骨代谢相关基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-19">Copy</button>
+        </div>
+        <pre><code id="code-19" class="language-r"># --------------------- 19_图1H_bulkRNAseq差异基因火山图 ---------------------
+
+label_genes &lt;- c(
+  &quot;COL1A1&quot;, &quot;CTNNB1&quot;, &quot;LRP6&quot;, &quot;BMP2&quot;,
+  &quot;PTH1R&quot;, &quot;TGFB1&quot;, &quot;VDR&quot;, &quot;IGF1&quot;
+)
+
+p_fig1H &lt;- EnhancedVolcano(
+  bulk_deg,
+  lab = bulk_deg$gene,
+  x = &quot;log2FoldChange&quot;,
+  y = &quot;padj&quot;,
+  selectLab = label_genes,
+  xlab = &quot;log2 Fold Change&quot;,
+  ylab = &quot;-log10 adjusted P value&quot;,
+  title = &quot;HB vs NU&quot;,
+  subtitle = &quot;bulk RNA-seq differential expression&quot;
+)
+
+ggsave(file.path(figure_dir, &quot;Figure1H_bulk_volcano.pdf&quot;), p_fig1H, width = 7, height = 6)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-20" data-tag="Figure 1I">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1I · Module 20</div>
+            <h2>bulk 上调差异基因提取</h2>
+            <p>提取 HB 组相对于 NU 组上调的差异表达基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-20">Copy</button>
+        </div>
+        <pre><code id="code-20" class="language-r"># --------------------- 20_bulk上调差异基因提取 ---------------------
+
+bulk_up_genes &lt;- bulk_deg %&gt;%
+  filter(!is.na(padj), padj &lt; 0.05, log2FoldChange &gt; 0) %&gt;%
+  pull(gene)
+
+write.csv(
+  data.frame(gene = bulk_up_genes),
+  file.path(table_dir, &quot;Figure1_bulk_upregulated_genes.csv&quot;),
+  row.names = FALSE
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-21" data-tag="Figure 1I">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1I · Module 21</div>
+            <h2>图1I：bulk 上调差异基因 GO 富集</h2>
+            <p>对 HB 组上调差异基因进行 GO Biological Process 富集分析。</p>
+          </div>
+          <button class="copy-btn" data-target="code-21">Copy</button>
+        </div>
+        <pre><code id="code-21" class="language-r"># --------------------- 21_图1I_bulk上调差异基因GO富集分析 ---------------------
+
+bulk_up_entrez &lt;- bitr(
+  bulk_up_genes,
+  fromType = &quot;SYMBOL&quot;,
+  toType = &quot;ENTREZID&quot;,
+  OrgDb = org.Hs.eg.db
+)
+
+bulk_up_go &lt;- enrichGO(
+  gene = bulk_up_entrez$ENTREZID,
+  OrgDb = org.Hs.eg.db,
+  keyType = &quot;ENTREZID&quot;,
+  ont = &quot;BP&quot;,
+  pAdjustMethod = &quot;BH&quot;,
+  readable = TRUE
+)
+
+p_fig1I &lt;- dotplot(bulk_up_go, showCategory = 12) +
+  labs(title = &quot;GO enrichment of upregulated genes&quot;)
+
+ggsave(file.path(figure_dir, &quot;Figure1I_bulk_up_GO.pdf&quot;), p_fig1I, width = 7, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-22" data-tag="Figure 1J">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1J · Module 22</div>
+            <h2>bulk 下调差异基因提取</h2>
+            <p>提取 HB 组相对于 NU 组下调的差异表达基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-22">Copy</button>
+        </div>
+        <pre><code id="code-22" class="language-r"># --------------------- 22_bulk下调差异基因提取 ---------------------
+
+bulk_down_genes &lt;- bulk_deg %&gt;%
+  filter(!is.na(padj), padj &lt; 0.05, log2FoldChange &lt; 0) %&gt;%
+  pull(gene)
+
+write.csv(
+  data.frame(gene = bulk_down_genes),
+  file.path(table_dir, &quot;Figure1_bulk_downregulated_genes.csv&quot;),
+  row.names = FALSE
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-23" data-tag="Figure 1J">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1J · Module 23</div>
+            <h2>图1J：bulk 下调差异基因 GO 富集</h2>
+            <p>对 HB 组下调差异基因进行 GO Biological Process 富集分析。</p>
+          </div>
+          <button class="copy-btn" data-target="code-23">Copy</button>
+        </div>
+        <pre><code id="code-23" class="language-r"># --------------------- 23_图1J_bulk下调差异基因GO富集分析 ---------------------
+
+bulk_down_entrez &lt;- bitr(
+  bulk_down_genes,
+  fromType = &quot;SYMBOL&quot;,
+  toType = &quot;ENTREZID&quot;,
+  OrgDb = org.Hs.eg.db
+)
+
+bulk_down_go &lt;- enrichGO(
+  gene = bulk_down_entrez$ENTREZID,
+  OrgDb = org.Hs.eg.db,
+  keyType = &quot;ENTREZID&quot;,
+  ont = &quot;BP&quot;,
+  pAdjustMethod = &quot;BH&quot;,
+  readable = TRUE
+)
+
+p_fig1J &lt;- dotplot(bulk_down_go, showCategory = 12) +
+  labs(title = &quot;GO enrichment of downregulated genes&quot;)
+
+ggsave(file.path(figure_dir, &quot;Figure1J_bulk_down_GO.pdf&quot;), p_fig1J, width = 7, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-24" data-tag="Figure 1K">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1K · Module 24</div>
+            <h2>单细胞差异基因汇总</h2>
+            <p>合并成骨细胞和破骨细胞差异基因，用于与 bulk RNA-seq 差异基因取交集。</p>
+          </div>
+          <button class="copy-btn" data-target="code-24">Copy</button>
+        </div>
+        <pre><code id="code-24" class="language-r"># --------------------- 24_单细胞差异基因汇总 ---------------------
+
+osteoblast_sig_genes &lt;- osteoblast_deg %&gt;%
+  filter(p_val_adj &lt; 0.05) %&gt;%
+  pull(gene)
+
+osteoclast_sig_genes &lt;- osteoclast_deg %&gt;%
+  filter(p_val_adj &lt; 0.05) %&gt;%
+  pull(gene)
+
+sc_deg_genes &lt;- union(osteoblast_sig_genes, osteoclast_sig_genes)
+write.csv(data.frame(gene = sc_deg_genes), file.path(table_dir, &quot;Figure1_scRNAseq_DEGs.csv&quot;), row.names = FALSE)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-25" data-tag="Figure 1K">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 1K · Module 25</div>
+            <h2>图1K：单细胞与 bulk 差异基因交集</h2>
+            <p>获得单细胞差异基因与 bulk RNA-seq 差异基因的共有基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-25">Copy</button>
+        </div>
+        <pre><code id="code-25" class="language-r"># --------------------- 25_图1K_单细胞与bulk差异基因交集分析 ---------------------
+
+bulk_sig_genes &lt;- bulk_deg %&gt;%
+  filter(!is.na(padj), padj &lt; 0.05, abs(log2FoldChange) &gt; 1) %&gt;%
+  pull(gene)
+
+shared_deg &lt;- intersect(sc_deg_genes, bulk_sig_genes)
+shared_deg_count &lt;- length(shared_deg)
+
+write.csv(
+  data.frame(gene = shared_deg),
+  file.path(table_dir, &quot;Figure1K_shared_DEGs_scRNAseq_bulkRNAseq.csv&quot;),
+  row.names = FALSE
+)
+
+venn.plot &lt;- draw.pairwise.venn(
+  area1 = length(sc_deg_genes),
+  area2 = length(bulk_sig_genes),
+  cross.area = shared_deg_count,
+  category = c(&quot;scRNA-seq DEGs&quot;, &quot;bulk RNA-seq DEGs&quot;),
+  fill = c(&quot;#4DBBD5&quot;, &quot;#00A087&quot;),
+  alpha = 0.65,
+  cat.cex = 1.1,
+  cex = 1.2
+)
+</code></pre>
+      </section>
+    
+      <div class="group-title"><h2>Figure 2. Network pharmacology, metabolomics and molecular docking analysis</h2></div>
+      
+      <section class="code-card" id="module-26" data-tag="Figure 2A-D">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2A-D · Module 26</div>
+            <h2>网络药理学数据读取</h2>
+            <p>读取骨折愈合相关靶点和骨碎补活性成分预测靶点。</p>
+          </div>
+          <button class="copy-btn" data-target="code-26">Copy</button>
+        </div>
+        <pre><code id="code-26" class="language-r"># --------------------- 26_网络药理学数据读取 ---------------------
+
+fracture_target_file &lt;- &quot;data/Figure2/network/fracture_healing_targets.csv&quot;
+Drynaria_target_file &lt;- &quot;data/Figure2/network/Drynaria_active_component_targets.csv&quot;
+
+fracture_healing_targets &lt;- read.csv(fracture_target_file, check.names = FALSE)
+Drynaria_active_component_targets &lt;- read.csv(Drynaria_target_file, check.names = FALSE)
+
+fracture_healing_targets$gene &lt;- toupper(fracture_healing_targets$gene)
+Drynaria_active_component_targets$gene &lt;- toupper(Drynaria_active_component_targets$gene)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-27" data-tag="Figure 2A">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2A · Module 27</div>
+            <h2>图2A：共有靶点交集分析</h2>
+            <p>分析骨折愈合相关靶点与骨碎补活性成分预测靶点的交集。</p>
+          </div>
+          <button class="copy-btn" data-target="code-27">Copy</button>
+        </div>
+        <pre><code id="code-27" class="language-r"># --------------------- 27_图2A_骨折愈合靶点与骨碎补活性成分靶点交集分析 ---------------------
+
+common_targets &lt;- intersect(
+  fracture_healing_targets$gene,
+  Drynaria_active_component_targets$gene
+)
+
+common_target_count &lt;- length(common_targets)
+write.csv(data.frame(gene = common_targets), file.path(table_dir, &quot;Figure2A_common_targets.csv&quot;), row.names = FALSE)
+
+venn_target &lt;- draw.pairwise.venn(
+  area1 = length(unique(fracture_healing_targets$gene)),
+  area2 = length(unique(Drynaria_active_component_targets$gene)),
+  cross.area = common_target_count,
+  category = c(&quot;Fracture healing targets&quot;, &quot;Drynaria active component targets&quot;),
+  fill = c(&quot;#3C5488&quot;, &quot;#00A087&quot;),
+  alpha = 0.65
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-28" data-tag="Figure 2B">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2B · Module 28</div>
+            <h2>PPI 网络数据读取</h2>
+            <p>读取 STRING 或其他数据库导出的共有靶点 PPI 网络边文件。</p>
+          </div>
+          <button class="copy-btn" data-target="code-28">Copy</button>
+        </div>
+        <pre><code id="code-28" class="language-r"># --------------------- 28_PPI网络数据读取 ---------------------
+
+ppi_edge_file &lt;- &quot;data/Figure2/network/common_targets_STRING_edges.csv&quot;
+ppi_edges &lt;- read.csv(ppi_edge_file, check.names = FALSE)
+
+ppi_edges &lt;- ppi_edges %&gt;%
+  filter(from %in% common_targets, to %in% common_targets)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-29" data-tag="Figure 2B">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2B · Module 29</div>
+            <h2>图2B：PPI 网络构建</h2>
+            <p>基于共有靶点构建蛋白互作网络并进行可视化。</p>
+          </div>
+          <button class="copy-btn" data-target="code-29">Copy</button>
+        </div>
+        <pre><code id="code-29" class="language-r"># --------------------- 29_图2B_PPI网络构建 ---------------------
+
+ppi_graph &lt;- graph_from_data_frame(
+  ppi_edges,
+  directed = FALSE,
+  vertices = data.frame(name = common_targets)
+)
+
+p_fig2B &lt;- ggraph(ppi_graph, layout = &quot;fr&quot;) +
+  geom_edge_link(alpha = 0.25) +
+  geom_node_point(aes(size = degree(ppi_graph)), color = &quot;#3C5488&quot;) +
+  geom_node_text(aes(label = name), repel = TRUE, size = 3) +
+  labs(title = &quot;PPI network&quot;) +
+  theme_void() +
+  theme(plot.title = element_text(hjust = 0.5, face = &quot;bold&quot;))
+
+ggsave(file.path(figure_dir, &quot;Figure2B_PPI_network.pdf&quot;), p_fig2B, width = 7, height = 6)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-30" data-tag="Figure 2B">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2B · Module 30</div>
+            <h2>核心基因筛选</h2>
+            <p>根据网络拓扑指标筛选共有靶点中的核心基因。</p>
+          </div>
+          <button class="copy-btn" data-target="code-30">Copy</button>
+        </div>
+        <pre><code id="code-30" class="language-r"># --------------------- 30_核心基因筛选 ---------------------
+
+hub_genes &lt;- data.frame(
+  gene = names(degree(ppi_graph)),
+  degree = degree(ppi_graph),
+  betweenness = betweenness(ppi_graph),
+  closeness = closeness(ppi_graph)
+) %&gt;%
+  arrange(desc(degree), desc(betweenness)) %&gt;%
+  slice_head(n = 20)
+
+write.csv(hub_genes, file.path(table_dir, &quot;Figure2B_hub_genes.csv&quot;), row.names = FALSE)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-31" data-tag="Figure 2C-D">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2C-D · Module 31</div>
+            <h2>共有靶点 ID 转换</h2>
+            <p>将共有靶点基因符号转换为 Entrez ID，用于富集分析。</p>
+          </div>
+          <button class="copy-btn" data-target="code-31">Copy</button>
+        </div>
+        <pre><code id="code-31" class="language-r"># --------------------- 31_共有靶点ID转换 ---------------------
+
+target_entrez &lt;- bitr(
+  common_targets,
+  fromType = &quot;SYMBOL&quot;,
+  toType = &quot;ENTREZID&quot;,
+  OrgDb = org.Hs.eg.db
+)
+
+target_entrez &lt;- target_entrez[!duplicated(target_entrez$ENTREZID), ]
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-32" data-tag="Figure 2C">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2C · Module 32</div>
+            <h2>图2C：共有靶点 GO 富集分析</h2>
+            <p>对共有靶点进行 GO 富集分析并展示 Biological Process 结果。</p>
+          </div>
+          <button class="copy-btn" data-target="code-32">Copy</button>
+        </div>
+        <pre><code id="code-32" class="language-r"># --------------------- 32_图2C_共有靶点GO富集分析 ---------------------
+
+target_go &lt;- enrichGO(
+  gene = target_entrez$ENTREZID,
+  OrgDb = org.Hs.eg.db,
+  keyType = &quot;ENTREZID&quot;,
+  ont = &quot;ALL&quot;,
+  pAdjustMethod = &quot;BH&quot;,
+  readable = TRUE
+)
+
+p_fig2C &lt;- dotplot(target_go, showCategory = 15, split = &quot;ONTOLOGY&quot;) +
+  facet_grid(ONTOLOGY ~ ., scales = &quot;free&quot;) +
+  labs(title = &quot;GO enrichment of common targets&quot;)
+
+ggsave(file.path(figure_dir, &quot;Figure2C_common_target_GO.pdf&quot;), p_fig2C, width = 8, height = 7)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-33" data-tag="Figure 2D">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2D · Module 33</div>
+            <h2>图2D：共有靶点 KEGG 通路富集分析</h2>
+            <p>对共有靶点进行 KEGG 富集分析，展示与骨代谢和炎症相关的信号通路。</p>
+          </div>
+          <button class="copy-btn" data-target="code-33">Copy</button>
+        </div>
+        <pre><code id="code-33" class="language-r"># --------------------- 33_图2D_共有靶点KEGG通路富集分析 ---------------------
+
+target_kegg &lt;- enrichKEGG(
+  gene = target_entrez$ENTREZID,
+  organism = &quot;hsa&quot;,
+  pAdjustMethod = &quot;BH&quot;
+)
+
+target_kegg &lt;- setReadable(target_kegg, OrgDb = org.Hs.eg.db, keyType = &quot;ENTREZID&quot;)
+
+p_fig2D &lt;- dotplot(target_kegg, showCategory = 20) +
+  labs(title = &quot;KEGG enrichment of common targets&quot;)
+
+ggsave(file.path(figure_dir, &quot;Figure2D_common_target_KEGG.pdf&quot;), p_fig2D, width = 8, height = 6)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-34" data-tag="Figure 2E-K">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2E-K · Module 34</div>
+            <h2>代谢组学峰表读取</h2>
+            <p>读取骨碎补原样与骨碎补来源外泌体的 LC-MS/MS 代谢组学峰表和分组信息。</p>
+          </div>
+          <button class="copy-btn" data-target="code-34">Copy</button>
+        </div>
+        <pre><code id="code-34" class="language-r"># --------------------- 34_代谢组学峰表读取 ---------------------
+
+metabo_peak_file &lt;- &quot;data/Figure2/metabolomics/metabolite_peak_table.csv&quot;
+metabo_meta_file &lt;- &quot;data/Figure2/metabolomics/metabolomics_metadata.csv&quot;
+metabo_anno_file &lt;- &quot;data/Figure2/metabolomics/metabolite_annotation.csv&quot;
+
+metabo_peak_table &lt;- read.csv(metabo_peak_file, row.names = 1, check.names = FALSE)
+metabo_metadata   &lt;- read.csv(metabo_meta_file, row.names = 1, check.names = FALSE)
+metabo_annotation &lt;- read.csv(metabo_anno_file, check.names = FALSE)
+
+metabo_metadata$group &lt;- factor(
+  metabo_metadata$group,
+  levels = c(&quot;Drynaria_rhizome&quot;, &quot;Drynaria_derived_exosome&quot;)
+)
+
+metabo_matrix &lt;- as.matrix(metabo_peak_table[, rownames(metabo_metadata)])
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-35" data-tag="Figure 2E-K">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2E-K · Module 35</div>
+            <h2>代谢组学数据标准化</h2>
+            <p>对代谢物丰度矩阵进行 log2 转换与 Z-score 标准化。</p>
+          </div>
+          <button class="copy-btn" data-target="code-35">Copy</button>
+        </div>
+        <pre><code id="code-35" class="language-r"># --------------------- 35_代谢组学数据标准化 ---------------------
+
+metabo_matrix_log &lt;- log2(metabo_matrix + 1)
+metabo_matrix_scaled &lt;- t(scale(t(metabo_matrix_log)))
+
+write.csv(
+  metabo_matrix_log,
+  file.path(table_dir, &quot;Figure2_metabolomics_log2_matrix.csv&quot;)
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-36" data-tag="Figure 2E">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2E · Module 36</div>
+            <h2>图2E：LC-MS/MS 建库与分析流程</h2>
+            <p>以流程注释形式展示非靶向代谢组学建库与分析步骤。</p>
+          </div>
+          <button class="copy-btn" data-target="code-36">Copy</button>
+        </div>
+        <pre><code id="code-36" class="language-r"># --------------------- 36_图2E_LC-MS/MS非靶向代谢组学建库与分析流程 ---------------------
+
+workflow_steps &lt;- data.frame(
+  step = c(
+    &quot;Drynaria rhizome sample&quot;,
+    &quot;Drynaria-derived exosome sample&quot;,
+    &quot;Metabolite extraction&quot;,
+    &quot;LC-MS/MS detection&quot;,
+    &quot;Raw data processing&quot;,
+    &quot;Database construction&quot;
+  ),
+  order = 1:6
+)
+
+write.csv(
+  workflow_steps,
+  file.path(table_dir, &quot;Figure2E_LCMSMS_workflow_steps.csv&quot;),
+  row.names = FALSE
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-37" data-tag="Figure 2F">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2F · Module 37</div>
+            <h2>图2F：PCA 分析</h2>
+            <p>基于标准化代谢物丰度矩阵分析骨碎补原样与外泌体样本的代谢谱分离。</p>
+          </div>
+          <button class="copy-btn" data-target="code-37">Copy</button>
+        </div>
+        <pre><code id="code-37" class="language-r"># --------------------- 37_图2F_PCA分析 ---------------------
+
+pca_res &lt;- prcomp(t(metabo_matrix_scaled), scale. = FALSE)
+pca_df &lt;- data.frame(
+  sample = rownames(pca_res$x),
+  PC1 = pca_res$x[, 1],
+  PC2 = pca_res$x[, 2],
+  group = metabo_metadata$group
+)
+
+p_fig2F &lt;- ggplot(pca_df, aes(x = PC1, y = PC2, color = group)) +
+  geom_point(size = 4, alpha = 0.9) +
+  stat_ellipse(level = 0.95, linewidth = 0.8) +
+  labs(x = &quot;PC1&quot;, y = &quot;PC2&quot;, color = &quot;Group&quot;, title = &quot;Metabolomics PCA&quot;) +
+  theme_bw(base_size = 12)
+
+ggsave(file.path(figure_dir, &quot;Figure2F_Metabolomics_PCA.pdf&quot;), p_fig2F, width = 6, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-38" data-tag="Figure 2G">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2G · Module 38</div>
+            <h2>代谢物类别统计</h2>
+            <p>统计骨碎补原样与外泌体样本中主要代谢物类别组成。</p>
+          </div>
+          <button class="copy-btn" data-target="code-38">Copy</button>
+        </div>
+        <pre><code id="code-38" class="language-r"># --------------------- 38_代谢物类别统计 ---------------------
+
+metabolite_class_summary &lt;- metabo_annotation %&gt;%
+  count(sample_source, metabolite_class) %&gt;%
+  group_by(sample_source) %&gt;%
+  mutate(proportion = n / sum(n)) %&gt;%
+  ungroup()
+
+write.csv(
+  metabolite_class_summary,
+  file.path(table_dir, &quot;Figure2G_metabolite_class_summary.csv&quot;),
+  row.names = FALSE
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-39" data-tag="Figure 2G">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2G · Module 39</div>
+            <h2>图2G：主要代谢物类别组成分析</h2>
+            <p>绘制骨碎补原样与外泌体中主要代谢物类别组成图。</p>
+          </div>
+          <button class="copy-btn" data-target="code-39">Copy</button>
+        </div>
+        <pre><code id="code-39" class="language-r"># --------------------- 39_图2G_主要代谢物类别组成分析 ---------------------
+
+p_fig2G &lt;- ggplot(
+  metabolite_class_summary,
+  aes(x = sample_source, y = proportion, fill = metabolite_class)
+) +
+  geom_col(width = 0.75) +
+  labs(x = &quot;Sample source&quot;, y = &quot;Proportion&quot;, fill = &quot;Metabolite class&quot;) +
+  theme_bw(base_size = 12) +
+  theme(panel.grid = element_blank())
+
+ggsave(file.path(figure_dir, &quot;Figure2G_Metabolite_class_composition.pdf&quot;), p_fig2G, width = 7, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-40" data-tag="Figure 2H-I">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2H-I · Module 40</div>
+            <h2>差异代谢物分析</h2>
+            <p>使用 limma 比较骨碎补来源外泌体与骨碎补原样之间的差异代谢物。</p>
+          </div>
+          <button class="copy-btn" data-target="code-40">Copy</button>
+        </div>
+        <pre><code id="code-40" class="language-r"># --------------------- 40_差异代谢物分析 ---------------------
+
+design &lt;- model.matrix(~ 0 + metabo_metadata$group)
+colnames(design) &lt;- levels(metabo_metadata$group)
+
+contrast_matrix &lt;- makeContrasts(
+  Exosome_vs_Drynaria = Drynaria_derived_exosome - Drynaria_rhizome,
+  levels = design
+)
+
+fit &lt;- lmFit(metabo_matrix_log, design)
+fit2 &lt;- contrasts.fit(fit, contrast_matrix)
+fit2 &lt;- eBayes(fit2)
+
+diff_metabolites &lt;- topTable(
+  fit2,
+  coef = &quot;Exosome_vs_Drynaria&quot;,
+  number = Inf,
+  adjust.method = &quot;BH&quot;
+) %&gt;%
+  tibble::rownames_to_column(&quot;metabolite_id&quot;)
+
+write.csv(diff_metabolites, file.path(table_dir, &quot;Figure2_differential_metabolites.csv&quot;), row.names = FALSE)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-41" data-tag="Figure 2H">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2H · Module 41</div>
+            <h2>图2H：差异代谢物火山图</h2>
+            <p>展示两组间显著上调和下调的差异代谢物分布。</p>
+          </div>
+          <button class="copy-btn" data-target="code-41">Copy</button>
+        </div>
+        <pre><code id="code-41" class="language-r"># --------------------- 41_图2H_差异代谢物火山图 ---------------------
+
+diff_metabolites &lt;- diff_metabolites %&gt;%
+  mutate(
+    status = case_when(
+      adj.P.Val &lt; 0.05 &amp; logFC &gt; 1  ~ &quot;Upregulated&quot;,
+      adj.P.Val &lt; 0.05 &amp; logFC &lt; -1 ~ &quot;Downregulated&quot;,
+      TRUE ~ &quot;Not significant&quot;
+    )
+  )
+
+p_fig2H &lt;- ggplot(diff_metabolites, aes(x = logFC, y = -log10(adj.P.Val), color = status)) +
+  geom_point(size = 2, alpha = 0.85) +
+  geom_vline(xintercept = c(-1, 1), linetype = &quot;dashed&quot;) +
+  geom_hline(yintercept = -log10(0.05), linetype = &quot;dashed&quot;) +
+  labs(x = &quot;log2 Fold Change&quot;, y = &quot;-log10 adjusted P value&quot;, color = &quot;Status&quot;) +
+  theme_bw(base_size = 12)
+
+ggsave(file.path(figure_dir, &quot;Figure2H_Differential_metabolite_volcano.pdf&quot;), p_fig2H, width = 7, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-42" data-tag="Figure 2I">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2I · Module 42</div>
+            <h2>图2I：差异代谢物聚类热图</h2>
+            <p>展示骨碎补原样与外泌体样本中差异代谢物的表达模式。</p>
+          </div>
+          <button class="copy-btn" data-target="code-42">Copy</button>
+        </div>
+        <pre><code id="code-42" class="language-r"># --------------------- 42_图2I_差异代谢物聚类热图 ---------------------
+
+sig_metabolites &lt;- diff_metabolites %&gt;%
+  filter(adj.P.Val &lt; 0.05, abs(logFC) &gt; 1) %&gt;%
+  arrange(adj.P.Val) %&gt;%
+  slice_head(n = 50)
+
+metabo_heatmap_mat &lt;- metabo_matrix_scaled[sig_metabolites$metabolite_id, ]
+
+pdf(file.path(figure_dir, &quot;Figure2I_Differential_metabolite_heatmap.pdf&quot;), width = 7, height = 8)
+pheatmap(
+  metabo_heatmap_mat,
+  annotation_col = metabo_metadata[, &quot;group&quot;, drop = FALSE],
+  show_rownames = FALSE,
+  main = &quot;Differential metabolites&quot;
+)
+dev.off()
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-43" data-tag="Figure 2J">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2J · Module 43</div>
+            <h2>Naringin 丰度提取</h2>
+            <p>从代谢组学丰度矩阵中提取柚皮苷 Naringin 的相对丰度。</p>
+          </div>
+          <button class="copy-btn" data-target="code-43">Copy</button>
+        </div>
+        <pre><code id="code-43" class="language-r"># --------------------- 43_Naringin丰度提取 ---------------------
+
+naringin_id &lt;- metabo_annotation %&gt;%
+  filter(metabolite_name == &quot;Naringin&quot;) %&gt;%
+  pull(metabolite_id) %&gt;%
+  unique()
+
+naringin_abundance &lt;- data.frame(
+  sample = colnames(metabo_matrix_log),
+  abundance = as.numeric(metabo_matrix_log[naringin_id[1], ]),
+  group = metabo_metadata$group
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-44" data-tag="Figure 2J">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2J · Module 44</div>
+            <h2>图2J：Naringin 丰度差异分析</h2>
+            <p>比较 Naringin 在骨碎补原样与骨碎补来源外泌体样本中的丰度差异。</p>
+          </div>
+          <button class="copy-btn" data-target="code-44">Copy</button>
+        </div>
+        <pre><code id="code-44" class="language-r"># --------------------- 44_图2J_Naringin丰度差异分析 ---------------------
+
+p_fig2J &lt;- ggplot(naringin_abundance, aes(x = group, y = abundance, fill = group)) +
+  geom_boxplot(width = 0.55, outlier.shape = NA, alpha = 0.75) +
+  geom_jitter(width = 0.12, size = 2.5, alpha = 0.85) +
+  labs(x = &quot;Group&quot;, y = &quot;Relative abundance&quot;, title = &quot;Naringin&quot;) +
+  theme_bw(base_size = 12) +
+  theme(legend.position = &quot;none&quot;, plot.title = element_text(hjust = 0.5, face = &quot;bold&quot;))
+
+ggsave(file.path(figure_dir, &quot;Figure2J_Naringin_abundance.pdf&quot;), p_fig2J, width = 5, height = 5)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-45" data-tag="Figure 2K">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2K · Module 45</div>
+            <h2>差异代谢物注释与通路映射</h2>
+            <p>将显著差异代谢物与注释表、通路信息进行整合。</p>
+          </div>
+          <button class="copy-btn" data-target="code-45">Copy</button>
+        </div>
+        <pre><code id="code-45" class="language-r"># --------------------- 45_差异代谢物注释与通路映射 ---------------------
+
+diff_metabolite_annotation &lt;- diff_metabolites %&gt;%
+  left_join(metabo_annotation, by = &quot;metabolite_id&quot;)
+
+sig_metabolite_annotation &lt;- diff_metabolite_annotation %&gt;%
+  filter(adj.P.Val &lt; 0.05, abs(logFC) &gt; 1)
+
+write.csv(
+  sig_metabolite_annotation,
+  file.path(table_dir, &quot;Figure2K_significant_metabolite_annotation.csv&quot;),
+  row.names = FALSE
+)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-46" data-tag="Figure 2K">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2K · Module 46</div>
+            <h2>图2K：差异代谢物集合富集分析</h2>
+            <p>展示差异代谢物富集的代谢通路，包括黄酮、氨基酸、谷胱甘肽和维生素相关通路。</p>
+          </div>
+          <button class="copy-btn" data-target="code-46">Copy</button>
+        </div>
+        <pre><code id="code-46" class="language-r"># --------------------- 46_图2K_差异代谢物集合富集分析 ---------------------
+
+metabolite_pathway_enrichment &lt;- read.csv(
+  &quot;data/Figure2/metabolomics/metabolite_pathway_enrichment.csv&quot;,
+  check.names = FALSE
+)
+
+p_fig2K &lt;- metabolite_pathway_enrichment %&gt;%
+  arrange(p_adjust) %&gt;%
+  slice_head(n = 15) %&gt;%
+  ggplot(aes(x = reorder(pathway, -log10(p_adjust)), y = -log10(p_adjust), size = count)) +
+  geom_point() +
+  coord_flip() +
+  labs(x = &quot;Pathway&quot;, y = &quot;-log10 adjusted P value&quot;, size = &quot;Count&quot;) +
+  theme_bw(base_size = 12)
+
+ggsave(file.path(figure_dir, &quot;Figure2K_Metabolite_pathway_enrichment.pdf&quot;), p_fig2K, width = 8, height = 6)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-47" data-tag="Figure 2L">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2L · Module 47</div>
+            <h2>分子对接结果读取</h2>
+            <p>读取 Naringin 与 ESR1 / ERα 分子对接打分和相互作用残基结果。</p>
+          </div>
+          <button class="copy-btn" data-target="code-47">Copy</button>
+        </div>
+        <pre><code id="code-47" class="language-r"># --------------------- 47_分子对接结果读取 ---------------------
+
+ligand &lt;- &quot;Naringin&quot;
+receptor &lt;- &quot;ESR1_ERalpha&quot;
+
+docking_score_file &lt;- &quot;data/Figure2/docking/Naringin_ESR1_docking_score.csv&quot;
+docking_interaction_file &lt;- &quot;data/Figure2/docking/Naringin_ESR1_interactions.csv&quot;
+
+docking_score &lt;- read.csv(docking_score_file, check.names = FALSE)
+docking_interactions &lt;- read.csv(docking_interaction_file, check.names = FALSE)
+
+docking_summary &lt;- docking_score %&gt;%
+  mutate(ligand = ligand, receptor = receptor)
+</code></pre>
+      </section>
+    
+      <section class="code-card" id="module-48" data-tag="Figure 2L">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">Figure 2L · Module 48</div>
+            <h2>图2L：Naringin 与 ESR1 分子对接展示</h2>
+            <p>整理 Naringin 与 ESR1 结合能、氢键、疏水作用和关键氨基酸残基信息。</p>
+          </div>
+          <button class="copy-btn" data-target="code-48">Copy</button>
+        </div>
+        <pre><code id="code-48" class="language-r"># --------------------- 48_图2L_Naringin与ESR1分子对接结果展示 ---------------------
+
+interaction_summary &lt;- docking_interactions %&gt;%
+  count(interaction_type, residue) %&gt;%
+  arrange(desc(n))
+
+write.csv(
+  docking_summary,
+  file.path(table_dir, &quot;Figure2L_Naringin_ESR1_docking_summary.csv&quot;),
+  row.names = FALSE
+)
+
+write.csv(
+  interaction_summary,
+  file.path(table_dir, &quot;Figure2L_Naringin_ESR1_interaction_summary.csv&quot;),
+  row.names = FALSE
+)
+
+p_fig2L &lt;- ggplot(interaction_summary, aes(x = reorder(residue, n), y = n, fill = interaction_type)) +
+  geom_col(width = 0.7) +
+  coord_flip() +
+  labs(x = &quot;Residue&quot;, y = &quot;Interaction count&quot;, fill = &quot;Interaction type&quot;) +
+  theme_bw(base_size = 12)
+
+ggsave(file.path(figure_dir, &quot;Figure2L_Naringin_ESR1_interactions.pdf&quot;), p_fig2L, width = 7, height = 5)
+</code></pre>
+      </section>
+    
+    </main>
+  </div>
+  <a class="top-link" href="#top">Top</a>
+  <script>
+    function highlight(codeEl) {
+      let html = codeEl.textContent;
+      html = html.replace(/(&|<|>)/g, s => { return {'&':'&amp;','<':'&lt;','>':'&gt;'}[s]; });
+      html = html.replace(/(#.*)$/gm, '<span class="com">$1</span>');
+      html = html.replace(/("(?:[^"\]|\.)*")/g, '<span class="str">$1</span>');
+      html = html.replace(/(library|function|if|else|for|in|TRUE|FALSE|NULL|filter|mutate|arrange|group_by|summarise|left_join|case_when)/g, '<span class="kw">$1</span>');
+      html = html.replace(/([A-Za-z][A-Za-z0-9_.]*)\s*(?=\()/g, '<span class="fn">$1</span>');
+      codeEl.innerHTML = html;
+    }
+    document.querySelectorAll('code').forEach(highlight);
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-target');
+        const text = document.getElementById(id).textContent;
+        await navigator.clipboard.writeText(text);
+        const old = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => btn.textContent = old, 1200);
+      });
+    });
+  </script>
+</body>
+</html>
